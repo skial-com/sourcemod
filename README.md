@@ -28,6 +28,7 @@ Core
 - MAXCLIENTS raised to 256.
 - Fixed a double free and handle-table corruption when a handle is cloned while it is being destroyed (reachable through menu cancellation).
 - Fixed a crash on shutdown when plugin unloads requested in OnMapEnd were left pending.
+- `Profiler` uses the monotonic clock on Linux instead of `gettimeofday`, so an NTP step or clock change can no longer produce a wrong or negative time. Use it rather than `GetEngineTime()` (a float of process uptime that stops resolving milliseconds after about 36 hours) for timing work within a frame.
 
 Bintools (x64)
 - Fixed by-value object classification, argument passing for objects larger than 16 bytes, float returns overflowing the return buffer, 16-byte integer returns, and unaligned float loads. Added an x64 test suite.
