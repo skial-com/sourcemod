@@ -34,7 +34,7 @@
 #if !defined PLATFORM_WINDOWS
 #include <stddef.h>
 #include <stdint.h>
-#include <sys/time.h>
+#include <time.h>
 #endif
 #include "ProfileTools.h"
 #include <string.h>
@@ -51,8 +51,9 @@ struct Profiler
 	LARGE_INTEGER end;
 	double freq;
 #else
-	struct timeval start;
-	struct timeval end;
+	/* CLOCK_MONOTONIC: unaffected by NTP steps or manual clock changes */
+	struct timespec start;
+	struct timespec end;
 #endif
 	bool started;
 	bool stopped;
@@ -115,7 +116,7 @@ static cell_t StartProfiling(IPluginContext *pContext, const cell_t *params)
 #if defined PLATFORM_WINDOWS
 	QueryPerformanceCounter(&prof->start);
 #else
-	gettimeofday(&prof->start, NULL);
+	clock_gettime(CLOCK_MONOTONIC, &prof->start);
 #endif
 
 	prof->started = true;
@@ -145,7 +146,7 @@ static cell_t StopProfiling(IPluginContext *pContext, const cell_t *params)
 #if defined PLATFORM_WINDOWS
 	QueryPerformanceCounter(&prof->end);
 #else
-	gettimeofday(&prof->end, NULL);
+	clock_gettime(CLOCK_MONOTONIC, &prof->end);
 #endif
 
 	prof->started = false;
@@ -179,9 +180,9 @@ static cell_t GetProfilerTime(IPluginContext *pContext, const cell_t *params)
 	double seconds = diff * prof->freq;
 	fTime = (float)seconds;
 #else
-	int64_t start_us = int64_t(prof->start.tv_sec) * 1000000 + prof->start.tv_usec;
-	int64_t stop_us = int64_t(prof->end.tv_sec) * 1000000 + prof->end.tv_usec;
-	fTime = double(stop_us - start_us) / 1000000.0;
+	int64_t start_ns = int64_t(prof->start.tv_sec) * 1000000000 + prof->start.tv_nsec;
+	int64_t stop_ns = int64_t(prof->end.tv_sec) * 1000000000 + prof->end.tv_nsec;
+	fTime = double(stop_ns - start_ns) / 1000000000.0;
 #endif
 
 	return sp_ftoc(fTime);
